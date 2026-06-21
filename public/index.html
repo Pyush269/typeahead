@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Lightning-fast search typeahead system with distributed caching, trie-based suggestions, and real-time trending queries." />
+  <meta name="keywords" content="search typeahead, autocomplete, distributed cache, trie, consistent hashing" />
+  <title>TypeSearch — Intelligent Search Typeahead</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Animated background -->
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="logo-text">TypeSearch</span>
+        <span class="logo-badge">HLD</span>
+      </div>
+      <nav class="header-nav">
+        <button class="nav-btn active" id="navSearch" onclick="showTab('search')">Search</button>
+        <button class="nav-btn" id="navTrending" onclick="showTab('trending')">Trending</button>
+        <button class="nav-btn" id="navCache" onclick="showTab('cache')">Cache</button>
+        <button class="nav-btn" id="navMetrics" onclick="showTab('metrics')">Metrics</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- ── SEARCH TAB ────────────────────────────────────────────────── -->
+    <section id="tabSearch" class="tab-section active">
+
+      <div class="hero-section">
+        <h1 class="hero-title">
+          Search at the
+          <span class="gradient-text">speed of thought</span>
+        </h1>
+        <p class="hero-subtitle">
+          Powered by Trie prefix search · Distributed cache · Consistent hashing
+        </p>
+      </div>
+
+      <!-- Search Box -->
+      <div class="search-container">
+        <div class="search-mode-toggle">
+          <button class="mode-btn active" id="modeBasic" onclick="setMode('basic')">
+            📊 Basic (Count)
+          </button>
+          <button class="mode-btn" id="modeEnhanced" onclick="setMode('enhanced')">
+            🔥 Enhanced (Trending)
+          </button>
+        </div>
+
+        <div class="search-box-wrapper" id="searchWrapper">
+          <div class="search-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Start typing to search..."
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search input"
+            aria-autocomplete="list"
+            aria-controls="suggestions"
+            aria-expanded="false"
+          />
+          <button class="search-btn" id="searchBtn" onclick="submitSearch()">
+            <span>Search</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <!-- Suggestions dropdown -->
+          <div class="suggestions-dropdown" id="suggestions" role="listbox" aria-label="Search suggestions" hidden>
+            <div class="suggestions-header">
+              <span class="suggestions-label" id="suggestionsLabel">Suggestions</span>
+              <span class="suggestions-mode-indicator" id="modeIndicator"></span>
+            </div>
+            <ul class="suggestions-list" id="suggestionsList"></ul>
+          </div>
+        </div>
+
+        <!-- Search result -->
+        <div class="search-result" id="searchResult" hidden>
+          <div class="result-card">
+            <div class="result-icon">✓</div>
+            <div class="result-body">
+              <div class="result-message" id="resultMessage"></div>
+              <div class="result-query" id="resultQuery"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status messages -->
+        <div class="status-bar" id="statusBar">
+          <span class="status-icon" id="statusIcon">⚡</span>
+          <span id="statusText">Ready — start typing for suggestions</span>
+        </div>
+      </div>
+
+      <!-- Feature cards -->
+      <div class="feature-grid">
+        <div class="feature-card" onclick="showTab('cache')">
+          <div class="feature-icon">⚙️</div>
+          <div class="feature-title">Consistent Hashing</div>
+          <div class="feature-desc">3-node distributed cache with 150 virtual nodes per node and FNV-1a hashing</div>
+          <div class="feature-link">View cache routing →</div>
+        </div>
+        <div class="feature-card" onclick="showTab('trending')">
+          <div class="feature-icon">📈</div>
+          <div class="feature-title">Trending Engine</div>
+          <div class="feature-desc">Exponential decay scoring: score = count × e^(−λt) + 5 × recentSearches</div>
+          <div class="feature-link">View trending →</div>
+        </div>
+        <div class="feature-card" onclick="showTab('metrics')">
+          <div class="feature-icon">⚡</div>
+          <div class="feature-title">Batch Writes</div>
+          <div class="feature-desc">Search counts buffered and flushed every 5s or 500 writes — reducing DB writes by 60–90%</div>
+          <div class="feature-link">View metrics →</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── TRENDING TAB ──────────────────────────────────────────────── -->
+    <section id="tabTrending" class="tab-section" hidden>
+      <div class="section-header">
+        <h2 class="section-title">🔥 Trending Searches</h2>
+        <p class="section-desc">Recency-aware ranking with exponential decay. Recent searches boost scores.</p>
+      </div>
+
+      <div class="trending-controls">
+        <div class="control-group">
+          <label class="control-label">Ranking Mode</label>
+          <div class="segmented-control">
+            <button class="seg-btn active" id="trendModeBasic" onclick="setTrendMode('basic')">Basic (Count)</button>
+            <button class="seg-btn" id="trendModeEnhanced" onclick="setTrendMode('enhanced')">Enhanced (Decay)</button>
+          </div>
+        </div>
+        <button class="refresh-btn" onclick="loadTrending()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <path d="M4 4v5h5M20 20v-5h-5M4 9a9 9 0 0115 0M20 15a9 9 0 01-15 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Refresh
+        </button>
+      </div>
+
+      <div class="trending-grid" id="trendingGrid">
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <span>Loading trending queries...</span>
+        </div>
+      </div>
+
+      <!-- Trending explanation -->
+      <div class="explanation-card">
+        <h3>How Trending Ranking Works</h3>
+        <div class="formula-block">
+          <code>score = totalCount × e<sup>(-λ × age_hours)</sup> + recentBoost × recentCount</code>
+        </div>
+        <div class="explanation-grid">
+          <div class="exp-item">
+            <div class="exp-label">λ (lambda)</div>
+            <div class="exp-value">0.05 / hour</div>
+            <div class="exp-desc">Decay rate — how fast old searches lose weight</div>
+          </div>
+          <div class="exp-item">
+            <div class="exp-label">recentBoost</div>
+            <div class="exp-value">5×</div>
+            <div class="exp-desc">Multiplier for searches in last 24 hours</div>
+          </div>
+          <div class="exp-item">
+            <div class="exp-label">Cache Strategy</div>
+            <div class="exp-value">Invalidate on flush</div>
+            <div class="exp-desc">Cache entries for affected prefixes are cleared after batch flush</div>
+          </div>
+          <div class="exp-item">
+            <div class="exp-label">Spike Handling</div>
+            <div class="exp-value">Decay over time</div>
+            <div class="exp-desc">A viral query spikes then decays if searches stop</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── CACHE TAB ─────────────────────────────────────────────────── -->
+    <section id="tabCache" class="tab-section" hidden>
+      <div class="section-header">
+        <h2 class="section-title">⚙️ Distributed Cache</h2>
+        <p class="section-desc">Consistent hashing ring with 3 physical nodes and 150 virtual nodes each.</p>
+      </div>
+
+      <div class="cache-layout">
+        <!-- Hash Ring Visual -->
+        <div class="ring-card">
+          <h3 class="card-title">Consistent Hash Ring</h3>
+          <div class="ring-visual" id="ringVisual">
+            <canvas id="ringCanvas" width="300" height="300" aria-label="Consistent hash ring visualization"></canvas>
+            <div class="ring-legend" id="ringLegend"></div>
+          </div>
+        </div>
+
+        <!-- Debug Routing -->
+        <div class="debug-card">
+          <h3 class="card-title">Debug Cache Routing</h3>
+          <div class="debug-input-row">
+            <input type="text" id="debugPrefix" class="debug-input" placeholder="Enter prefix (e.g. iphone)" />
+            <button class="debug-btn" onclick="debugCacheRoute()">
+              Route →
+            </button>
+          </div>
+          <div class="debug-result" id="debugResult" hidden>
+            <div class="debug-output" id="debugOutput"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Node Stats -->
+      <div class="nodes-section">
+        <h3 class="nodes-title">Cache Node Statistics</h3>
+        <div class="nodes-grid" id="nodesGrid">
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <span>Loading cache stats...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Batch Buffer -->
+      <div class="buffer-section">
+        <h3 class="buffer-title">
+          Batch Write Buffer
+          <button class="refresh-btn small" onclick="loadBuffer()">Refresh</button>
+        </h3>
+        <div class="buffer-stats" id="bufferStats"></div>
+        <div class="buffer-table-wrap" id="bufferTable"></div>
+      </div>
+    </section>
+
+    <!-- ── METRICS TAB ───────────────────────────────────────────────── -->
+    <section id="tabMetrics" class="tab-section" hidden>
+      <div class="section-header">
+        <h2 class="section-title">⚡ Performance Metrics</h2>
+        <p class="section-desc">Live performance report — latency percentiles, cache efficiency, and batch write statistics.</p>
+      </div>
+
+      <div class="metrics-grid" id="metricsGrid">
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <span>Loading metrics...</span>
+        </div>
+      </div>
+
+      <!-- Architecture Diagram -->
+      <div class="arch-card">
+        <h3 class="card-title">System Architecture</h3>
+        <div class="arch-diagram">
+          <div class="arch-layer arch-frontend">
+            <div class="arch-label">Frontend</div>
+            <div class="arch-nodes">
+              <div class="arch-node">Search UI</div>
+              <div class="arch-node">Debounce (300ms)</div>
+              <div class="arch-node">Keyboard Nav</div>
+            </div>
+          </div>
+          <div class="arch-arrow">↓ HTTP ↓</div>
+          <div class="arch-layer arch-backend">
+            <div class="arch-label">Express Backend</div>
+            <div class="arch-nodes">
+              <div class="arch-node">/suggest</div>
+              <div class="arch-node">/search</div>
+              <div class="arch-node">/trending</div>
+            </div>
+          </div>
+          <div class="arch-arrow">↓ reads/writes ↓</div>
+          <div class="arch-layer arch-services">
+            <div class="arch-label">Services</div>
+            <div class="arch-nodes">
+              <div class="arch-node">Trie Engine</div>
+              <div class="arch-node">Cache Manager</div>
+              <div class="arch-node">Batch Writer</div>
+              <div class="arch-node">Trending Service</div>
+            </div>
+          </div>
+          <div class="arch-arrow">↓ hash ring ↓</div>
+          <div class="arch-layer arch-cache">
+            <div class="arch-label">Distributed Cache (Consistent Hashing)</div>
+            <div class="arch-nodes">
+              <div class="arch-node cache-node-1">cache-node-1</div>
+              <div class="arch-node cache-node-2">cache-node-2</div>
+              <div class="arch-node cache-node-3">cache-node-3</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="alert" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
