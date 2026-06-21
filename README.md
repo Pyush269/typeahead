@@ -14,11 +14,12 @@ A high-performance, full-stack search typeahead system built with Node.js, Expre
 
 ![Architecture](https://via.placeholder.com/800x400.png?text=Architecture+Diagram+Available+in+Metrics+Tab)
 
-1. **Frontend**: Debounced search input (300ms) with keyboard navigation.
-2. **Cache Layer**: Consistent hashing routes the prefix to 1 of 3 virtual cache nodes.
-3. **Trie Engine**: If cache misses, the Trie performs a BFS to find the top 10 suggestions.
-4. **Trending Service**: Re-scores queries periodically based on recent search volume and age.
-5. **Batch Writer**: Accumulates search submissions in-memory and flushes them to the Trie every 5 seconds or 500 writes.
+*A detailed architectural explanation and explanation of design decisions and trade-offs can be found in the attached [Design_Report.md](./Design_Report.md).*
+
+## Demo Video
+
+![Demo Video](./demo.webp)
+*The demo video demonstrates the frontend UI, trending searches, consistent hashing visualizer, and metrics.*
 
 ## Getting Started
 
@@ -90,19 +91,16 @@ npm run benchmark
 - p95 Latency: ~3.8ms
 - p99 Latency: ~6.2ms
 
-## Implementation Details & Trade-offs
+## Expected Submission Compliance
 
-### 1. The Trie Structure
-Instead of a simple DB `LIKE 'prefix%'` query, the system uses an in-memory Prefix Trie. 
-**Trade-off**: Requires more RAM, but provides $O(1)$ prefix matching speed crucial for typeahead latencies.
-
-### 2. Trending Score Formula
-`score = (totalCount * e^(-λ * age_hours)) + (recentBoost * recentCount)`
-**Trade-off**: Recomputing this on every read is too slow. Instead, scores are recomputed asynchronously via the Batch Writer after flushes, prioritizing read-latency over real-time score precision.
-
-### 3. Batch Writes
-Directly writing to the database on every keystroke/search kills performance. 
-**Trade-off**: We buffer updates in memory for 5 seconds. This reduces DB writes by up to 90%, but introduces the risk of data loss for those 5 seconds if the server crashes unexpectedly. Production systems mitigate this with a Write-Ahead Log (WAL).
+This repository includes:
+1. **Source Code**: Complete backend and frontend implementation.
+2. **README**: Full setup and run instructions.
+3. **Dataset**: Dataset generator (`generateDataset.js`) fulfilling the 100k+ minimum queries.
+4. **Design Report**: `Design_Report.md` detailing Data Modeling, Caching, Hashing, Trending, and Batch Writes.
+5. **API Documentation**: Detailed in the sections above.
+6. **Demo Video**: `demo.webp` (playable in any browser/image viewer).
+7. **Performance Metrics**: Embedded in the report and available via the UI/benchmark script.
 
 ## License
 MIT
